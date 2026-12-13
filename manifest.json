@@ -1,0 +1,24 @@
+{
+  "name": "VYRA TRACK — Personal Life Tracker",
+  "short_name": "VYRA TRACK",
+  "description": "VYRA TRACK — Mobile-first, multi-user personal life tracker for daily tasks, calendar, clock alarms, and personal records. Developed by Suvajit Saha.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#080A0F",
+  "theme_color": "#080A0F",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='40' fill='%23171B25'/><rect x='6' y='6' width='180' height='180' rx='36' fill='none' stroke='%23A51F35' stroke-width='4'/><path d='M54 98 L84 128 L138 66' stroke='%23D6AA42' stroke-width='16' stroke-linecap='round' stroke-linejoin='round' fill='none'/></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='96' fill='%23080A0F'/><rect x='24' y='24' width='464' height='464' rx='80' fill='%23171B25' stroke='%23A51F35' stroke-width='8'/><path d='M144 260 L224 340 L368 176' stroke='%23D6AA42' stroke-width='40' stroke-linecap='round' stroke-linejoin='round' fill='none'/></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
