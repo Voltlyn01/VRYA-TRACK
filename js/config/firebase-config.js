@@ -17,6 +17,15 @@ const DEFAULT_FIREBASE_CONFIG = {
 };
 
 export function getFirebaseConfig() {
+  if (typeof window !== 'undefined' && window.location?.protocol === 'https:') {
+    const host = window.location.hostname;
+    if (host && host !== 'localhost' && host !== '127.0.0.1') {
+      return {
+        ...DEFAULT_FIREBASE_CONFIG,
+        authDomain: window.location.host
+      };
+    }
+  }
   return DEFAULT_FIREBASE_CONFIG;
 }
 
