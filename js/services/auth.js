@@ -2,6 +2,8 @@
 import {
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   signOut as firebaseSignOut,
   onAuthStateChanged,
   setPersistence,
@@ -29,6 +31,13 @@ export function subscribeToAuth(callback) {
     callback(null);
     return () => {};
   }
+  getRedirectResult(auth)
+    .then(async (result) => {
+      if (result?.user) {
+        await ensureUserInitialized(result.user);
+      }
+    })
+    .catch(() => {});
   return onAuthStateChanged(auth, callback);
 }
 
@@ -38,10 +47,21 @@ export async function signInWithGoogle() {
     throw new Error('Firebase is not configured yet.');
   }
   await setPersistence(auth, browserLocalPersistence);
-  const result = await signInWithPopup(auth, provider);
-  const user = result.user;
-  await ensureUserInitialized(user);
-  return user;
+  try {
+    const result = await signInWithPopup(auth, provider);
+    const user = result.user;
+    await ensureUserInitialized(user);
+    return user;
+  } catch (err) {
+    if (
+      err?.code === 'auth/popup-blocked' ||
+      err?.code === 'auth/operation-not-supported-in-this-environment'
+    ) {
+      await signInWithRedirect(auth, provider);
+      return null;
+    }
+    throw err;
+  }
 }
 
 export async function reauthenticateWithGoogle() {
