@@ -1,0 +1,134 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function validUidField(uid) {
+      return !('uid' in request.resource.data) || request.resource.data.uid == uid;
+    }
+
+    function validString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // Deny all access by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // User root profile document
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && validUidField(uid)
+        && (!('email' in request.resource.data) || request.resource.data.email is string)
+        && (!('displayName' in request.resource.data) || validString(request.resource.data.displayName, 0, 120));
+      allow update: if isOwner(uid)
+        && validUidField(uid)
+        && (!('displayName' in request.resource.data) || validString(request.resource.data.displayName, 0, 120))
+        && (!('bio' in request.resource.data) || validString(request.resource.data.bio, 0, 500));
+      allow delete: if isOwner(uid);
+
+      // Goals: yearly, monthly, daily
+      match /goals/{goalId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && validUidField(uid)
+          && validString(request.resource.data.title, 1, 200)
+          && request.resource.data.level in ['yearly', 'monthly', 'daily'];
+        allow delete: if isOwner(uid);
+      }
+
+      // Tasks
+      match /tasks/{taskId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && validUidField(uid)
+          && validString(request.resource.data.title, 1, 240)
+          && request.resource.data.status in ['not_started', 'in_progress', 'completed', 'cancelled'];
+        allow delete: if isOwner(uid);
+      }
+
+      // Calendar Events
+      match /events/{eventId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && validUidField(uid)
+          && validString(request.resource.data.title, 1, 200)
+          && validString(request.resource.data.date, 8, 12);
+        allow delete: if isOwner(uid);
+      }
+
+      // Reminders
+      match /reminders/{reminderId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && validUidField(uid)
+          && validString(request.resource.data.title, 1, 200)
+          && request.resource.data.priority in ['low', 'medium', 'high', 'urgent'];
+        allow delete: if isOwner(uid);
+      }
+
+      // Habits
+      match /habits/{habitId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && validUidField(uid)
+          && validString(request.resource.data.name, 1, 140);
+        allow delete: if isOwner(uid);
+      }
+
+      // Habit Logs (docId = "{habitId}_{YYYY-MM-DD}")
+      match /habitLogs/{logId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && validUidField(uid)
+          && validString(request.resource.data.habitId, 1, 128)
+          && validString(request.resource.data.date, 8, 12);
+        allow delete: if isOwner(uid);
+      }
+
+      // Daily Records (docId = "YYYY-MM-DD")
+      match /dailyRecords/{recordId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && validUidField(uid)
+          && validString(request.resource.data.date, 8, 12);
+        allow delete: if isOwner(uid);
+      }
+
+      // Personal Journal (Strictly Private)
+      match /journal/{entryId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && validUidField(uid)
+          && validString(request.resource.data.title, 1, 200)
+          && validString(request.resource.data.content, 0, 20000);
+        allow delete: if isOwner(uid);
+      }
+
+      // In-app Notifications
+      match /notifications/{notificationId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && validUidField(uid)
+          && validString(request.resource.data.title, 1, 200);
+        allow delete: if isOwner(uid);
+      }
+
+      // User Settings & Preferences
+      match /settings/{settingId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validUidField(uid);
+        allow delete: if isOwner(uid);
+      }
+    }
+  }
+}
