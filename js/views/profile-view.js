@@ -1,0 +1,159 @@
+// User Profile View — Google Photo, Email, Display Name, Personal Bio & 3-Dot Settings Menu
+import { escapeHtml, sanitizeText } from '../utils/validators.js';
+import { formatDateTime } from '../utils/dates.js';
+import { updateUserProfile } from '../services/db.js';
+import { signOutUser } from '../services/auth.js';
+import { exportAllUserData } from '../services/export-delete.js';
+import { openDeleteAccountModal } from '../components/delete-account-modal.js';
+import { showToast } from '../components/toast.js';
+import { icon } from '../utils/icons.js';
+
+export function renderProfileView(container, ctx) {
+  const { user, profile, refreshProfile } = ctx;
+  const displayName = profile?.displayName || user?.displayName || '';
+  const fullName = profile?.fullName || user?.displayName || '—';
+  const email = user?.email || profile?.email || '—';
+  const photoURL = profile?.photoURL || user?.photoURL || '';
+  const createdAt = profile?.createdAt || user?.metadata?.creationTime;
+
+  container.innerHTML = `
+    <div style="max-width: 680px;">
+      <div class="page-header">
+        <div>
+          <h2 class="page-heading">Profile</h2>
+          <p class="page-subtitle">Manage your personal identity and account settings.</p>
+        </div>
+
+        <div class="menu-wrap">
+          <button type="button" class="icon-btn" id="profile-more-btn" aria-label="Profile Settings Menu" aria-haspopup="true" aria-expanded="false" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);">
+            ${icon('more-vertical', 18)}
+          </button>
+          <div class="dropdown-menu" id="profile-more-menu" role="menu">
+            <a href="#/settings" class="dropdown-item" role="menuitem">
+              ${icon('settings', 15)} <span>Settings & Preferences</span>
+            </a>
+            <a href="#/terms" class="dropdown-item" role="menuitem">
+              ${icon('file-text', 15)} <span>Terms & Conditions</span>
+            </a>
+            <button type="button" class="dropdown-item" id="profile-menu-export" role="menuitem">
+              ${icon('download', 15)} <span>Export Data (JSON)</span>
+            </button>
+            <div class="dropdown-divider"></div>
+            <button type="button" class="dropdown-item" id="profile-menu-signout" role="menuitem">
+              ${icon('log-out', 15)} <span>Sign out</span>
+            </button>
+            <button type="button" class="dropdown-item text-danger" id="profile-menu-delete" role="menuitem">
+              ${icon('trash-2', 15)} <span>Delete Account</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <section class="card mb-4">
+        <div class="flex items-center gap-4" style="flex-wrap: wrap;">
+          ${photoURL
+            ? `<img src="${escapeHtml(photoURL)}" alt="" style="width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border-default);" referrerpolicy="no-referrer" />`
+            : `<div style="width: 64px; height: 64px; border-radius: 50%; background: var(--gold-soft-bg); border: 1px solid var(--gold-border); color: var(--gold-pale); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: var(--text-xl);">${escapeHtml(displayName.slice(0, 2).toUpperCase())}</div>`
+          }
+          <div>
+            <div style="font-size: var(--text-lg); font-weight: 600;">${escapeHtml(displayName || fullName)}</div>
+            <div class="text-secondary" style="font-size: var(--text-sm);">${escapeHtml(email)}</div>
+            <div class="text-muted mt-1" style="font-size: var(--text-xs);">
+              Google Name: ${escapeHtml(fullName)} · Joined: ${escapeHtml(formatDateTime(createdAt))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card mb-4">
+        <div class="card-header">
+          <h3 class="card-title">${icon('user', 15)} Edit Profile</h3>
+        </div>
+        <form id="profile-form">
+          <div class="form-group">
+            <label class="form-label">Display Name</label>
+            <input class="input" name="displayName" required maxlength="120" value="${escapeHtml(displayName)}" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Linked Google Email (read-only)</label>
+            <input class="input" value="${escapeHtml(email)}" disabled />
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm">Save Profile</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h3 class="card-title text-danger">${icon('shield', 15)} Delete Account Permanently</h3>
+        </div>
+        <div class="flex items-center justify-between" style="flex-wrap: wrap; gap: 12px;">
+          <p class="text-muted" style="font-size: var(--text-xs); max-width: 440px; line-height: 1.5;">
+            Permanently remove your profile, goals, tasks, calendar events, reminders, streaks, daily records, and Firebase Authentication account.
+          </p>
+          <button type="button" class="btn btn-danger btn-sm" id="profile-delete-account-btn">
+            ${icon('trash-2', 14)} Delete Account
+          </button>
+        </div>
+      </section>
+
+      <div class="text-muted mt-4" style="font-size: 11px; text-align: center;">
+        VYRA TRACK · Developed by Suvajit Saha
+      </div>
+    </div>
+  `;
+
+  const moreBtn = container.querySelector('#profile-more-btn');
+  const moreMenu = container.querySelector('#profile-more-menu');
+
+  const closeMenu = () => {
+    moreMenu?.classList.remove('open');
+    moreBtn?.setAttribute('aria-expanded', 'false');
+  };
+
+  moreBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = moreMenu.classList.toggle('open');
+    moreBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!document.body.contains(moreMenu)) return;
+    if (!e.target.closest('.menu-wrap')) closeMenu();
+  });
+
+  container.querySelector('#profile-menu-export')?.addEventListener('click', async () => {
+    closeMenu();
+    try {
+      await exportAllUserData(user.uid);
+      showToast('Data exported as JSON', 'success');
+    } catch (err) {
+      showToast(err.message || 'Export failed', 'danger');
+    }
+  });
+
+  container.querySelector('#profile-menu-signout')?.addEventListener('click', () => {
+    closeMenu();
+    signOutUser();
+  });
+
+  container.querySelector('#profile-menu-delete')?.addEventListener('click', () => {
+    closeMenu();
+    openDeleteAccountModal();
+  });
+
+  container.querySelector('#profile-delete-account-btn')?.addEventListener('click', () => {
+    openDeleteAccountModal();
+  });
+
+  container.querySelector('#profile-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const nextName = sanitizeText(fd.get('displayName'), 120);
+    if (!nextName) return;
+    await updateUserProfile(user.uid, {
+      displayName: nextName
+    });
+    showToast('Profile updated', 'success');
+    await refreshProfile();
+  });
+}
