@@ -9,6 +9,7 @@ import { showToast } from '../components/toast.js';
 import { icon } from '../utils/icons.js';
 
 let activeDocClickHandler = null;
+let activeDocKeyHandler = null;
 
 export function renderProfileView(container, ctx) {
   const { user, profile, refreshProfile } = ctx;
@@ -20,13 +21,13 @@ export function renderProfileView(container, ctx) {
 
   container.innerHTML = `
     <div style="max-width: 680px;">
-      <div class="page-header">
-        <div>
+      <div class="page-header" style="flex-wrap: nowrap; align-items: flex-start;">
+        <div style="min-width: 0; flex: 1;">
           <h2 class="page-heading">Profile</h2>
           <p class="page-subtitle">Manage your personal identity and account settings.</p>
         </div>
 
-        <div class="menu-wrap">
+        <div class="menu-wrap" style="flex-shrink: 0;">
           <button type="button" class="icon-btn" id="profile-more-btn" aria-label="Profile Settings Menu" aria-haspopup="true" aria-expanded="false" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);">
             ${icon('more-vertical', 18)}
           </button>
@@ -115,10 +116,24 @@ export function renderProfileView(container, ctx) {
     moreBtn?.setAttribute('aria-expanded', 'false');
   };
 
+  const positionMenu = () => {
+    if (!moreBtn || !moreMenu) return;
+    const btnRect = moreBtn.getBoundingClientRect();
+    const menuWidth = Math.min(232, window.innerWidth - 24);
+    const fitsRightAnchored = btnRect.right >= menuWidth + 12;
+    moreMenu.classList.toggle('align-left', !fitsRightAnchored);
+  };
+
   moreBtn?.addEventListener('click', (e) => {
     e.stopPropagation();
-    const isOpen = moreMenu.classList.toggle('open');
-    moreBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    const willOpen = !moreMenu.classList.contains('open');
+    if (willOpen) positionMenu();
+    moreMenu.classList.toggle('open', willOpen);
+    moreBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+  });
+
+  moreMenu?.querySelectorAll('a.dropdown-item').forEach((item) => {
+    item.addEventListener('click', closeMenu);
   });
 
   if (activeDocClickHandler) {
@@ -133,6 +148,22 @@ export function renderProfileView(container, ctx) {
     if (!e.target.closest('.menu-wrap')) closeMenu();
   };
   document.addEventListener('click', activeDocClickHandler);
+
+  if (activeDocKeyHandler) {
+    document.removeEventListener('keydown', activeDocKeyHandler);
+  }
+  activeDocKeyHandler = (e) => {
+    if (!document.body.contains(moreMenu)) {
+      document.removeEventListener('keydown', activeDocKeyHandler);
+      activeDocKeyHandler = null;
+      return;
+    }
+    if (e.key === 'Escape' && moreMenu.classList.contains('open')) {
+      closeMenu();
+      moreBtn?.focus();
+    }
+  };
+  document.addEventListener('keydown', activeDocKeyHandler);
 
   container.querySelector('#profile-menu-export')?.addEventListener('click', async () => {
     closeMenu();
