@@ -1,0 +1,9 @@
+# Environment & confidential credentials
+.env
+.env.*
+*serviceAccount*
+*firebase-adminsdk*
+*.pem
+*.key
+.firebase/
+node_modules/

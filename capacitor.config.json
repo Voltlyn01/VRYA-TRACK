@@ -1,0 +1,16 @@
+{
+  "appId": "com.vyratrack.app",
+  "appName": "VYRA TRACK",
+  "webDir": ".",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https",
+    "hostname": "vyratrack.vercel.app"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_icon",
+      "iconColor": "#A51F35"
+    }
+  }
+}
