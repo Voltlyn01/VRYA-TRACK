@@ -862,13 +862,15 @@
 .menu-wrap {
   position: relative;
   display: inline-flex;
+  flex-shrink: 0;
 }
 
 .dropdown-menu {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
-  min-width: 220px;
+  left: auto;
+  width: min(232px, calc(100vw - 24px));
   max-width: calc(100vw - 24px);
   background: var(--bg-elevated);
   border: 1px solid var(--border-default);
@@ -879,7 +881,14 @@
   display: none;
   flex-direction: column;
   gap: 2px;
+  transform-origin: top right;
   animation: modalPopIn 150ms var(--ease-fast) both;
+}
+
+.dropdown-menu.align-left {
+  left: 0;
+  right: auto;
+  transform-origin: top left;
 }
 
 .dropdown-menu.open {
